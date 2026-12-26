@@ -14,6 +14,106 @@ Decisions in [`yadgarhq/docs`](https://github.com/yadgarhq/docs): D4 (the twin a
 connection concentrator), D5 (one call, one transaction), D7 (capabilities, not
 SQL dialects), D69 (the probe), D70 (how the protos get here).
 
+## Create a module from this template
+
+The estate's modules come in twins (D4). A logic module comes from
+[`yadgarhq/module-template`](https://github.com/yadgarhq/module-template), and
+its `-db` comes from
+[`yadgarhq/module-template-db`](https://github.com/yadgarhq/module-template-db)
+(ADR-1617). A logic module with no store (for example `llm`) uses only the
+first template.
+
+### 1. Create the repositories
+
+```bash
+gh repo create yadgarhq/<module>    --public --template yadgarhq/module-template
+gh repo create yadgarhq/<module>-db --public --template yadgarhq/module-template-db
+```
+
+Clone each one into `/tmp`, then install its hooks before the first edit:
+
+```bash
+git clone git@github.com:yadgarhq/<module>.git /tmp/<module> && cd /tmp/<module>
+pre-commit install --install-hooks
+```
+
+### 2. Rename the skeleton token
+
+The word `skeleton` is the placeholder for the module name. It occurs in
+five spellings. Set each spelling of the new name, then run the block in the
+repository root. The block applies the replacements in this order, because
+`skeleton` is part of every other spelling.
+
+| token        | meaning                                        | example for `agent-prompt` |
+| ------------ | ---------------------------------------------- | -------------------------- |
+| `skeletonDb` | the chart key of the `-db` twin (camel case)   | `agentPromptDb`            |
+| `SkeletonDb` | a Rust type or proto service name (Pascal)     | `AgentPromptDb`            |
+| `SKELETON`   | an environment variable prefix                 | `AGENT_PROMPT`             |
+| `skeleton_`  | a Rust identifier, crate path or database name | `agent_prompt_`            |
+| `skeleton`   | the module, crate, chart and Service name      | `agent-prompt`             |
+
+```bash
+kebab=agent-prompt snake=agent_prompt upper=AGENT_PROMPT camel=agentPrompt pascal=AgentPrompt
+git ls-files -z | xargs -0 sed -i \
+  -e "s/skeletonDb/${camel}Db/g" -e "s/SkeletonDb/${pascal}Db/g" \
+  -e "s/SKELETON/${upper}/g" \
+  -e "s/skeleton_/${snake}_/g" -e "s/_skeleton/_${snake}/g" \
+  -e "s/skeleton/${kebab}/g"
+git ls-files | grep -ci skeleton   # expect 0 file names
+git grep -ci skeleton               # expect no output
+```
+
+Then make the tree green again:
+
+```bash
+cargo fmt
+cargo build          # rewrites the package name in Cargo.lock
+cargo test --all-features   # a -db needs YADGAR_TEST_DSN (see "Local development")
+pre-commit run --all-files || pre-commit run --all-files   # prettier re-aligns tables
+```
+
+### 3. Make it the module's own
+
+- Replace this section and the title of this README with the module's purpose.
+- Set the `description` in `Cargo.toml` and `chart/Chart.yaml`.
+- Add the module's proto. Add its package to `PROTO_PATHS` and run
+  `make proto`, then copy `build.rs` and the `pb` module in `src/lib.rs` from
+  `yadgarhq/task` (or `task-db`). Keep `PROTO_VERSION`: the shared CI installs
+  `protoc` only when it exists, and `yadgar-telemetry` needs `protoc` to build.
+- Add the service. The places are marked `THE MODULE'S SERVICES GO HERE`
+  (`src/boot.rs` in a logic module, `src/main.rs` in a `-db`). In a `-db`,
+  add the first migration in `src/schema.rs`.
+
+### 4. Commit, then protect the repository
+
+An empty repository has no base for a pull request. So the first commit goes
+straight to `main`, signed and through the hooks (never `--no-verify`), before
+the rulesets exist. Every later change goes through a pull request.
+
+After the first push:
+
+- **Settings.** Squash merge only, title `PR_TITLE`, message `PR_BODY`, and
+  delete the branch on merge, as `yadgarhq/task` has them.
+- **Rulesets.** Copy `main` and `release-tags` from `yadgarhq/task` (they are
+  the same in every module repository, ADR-0996). `main` requires the check
+  `ci / passed`, which is the name of the `ci` job in `.github/workflows/ci.yaml`.
+- **Topics.** `yadgar-class-service` sets the hook class and opts the
+  repository in to releases: the next merge to `main` cuts `v0.1.0` and
+  publishes the image and chart. Set it when the module is ready to release.
+  `yadgar-deployable` wires the module into the estate; set it with the chart
+  and argocd wiring.
+- **Wiring.** Pin the chart in the parent chart `yadgarhq/chart`, add the
+  module to `yadgarhq/argocd`, and classify the new chart knobs (ADR-0705).
+- **Confirmation.** A new module needs the ADR-0574 confirmation first.
+
+### Keeping this template current
+
+The template repositories carry no class topic, so they never release. A
+consequence is that the actions fan-out and the sweep do not move their
+`yadgarhq/actions` hook rev; a person moves it in a pull request. ADR-1617's
+revisit trigger is a module that fails CI on creation because the template
+drifted.
+
 ## Boot order is a decision, not wiring
 
 Probe → migrate → serve, and the process does not listen until all three succeed.
