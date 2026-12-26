@@ -76,8 +76,10 @@ pre-commit run --all-files || pre-commit run --all-files   # prettier re-aligns 
 
 - Replace this section and the title of this README with the module's purpose.
 - Set the `description` in `Cargo.toml` and `chart/Chart.yaml`.
-- Add the module's proto. Copy `PROTO_VERSION`, `PROTO_PATHS`, `build.rs` and
-  `proto/` from `yadgarhq/task` (or `task-db`), then run `make proto`.
+- Add the module's proto. Add its package to `PROTO_PATHS` and run
+  `make proto`, then copy `build.rs` and the `pb` module in `src/lib.rs` from
+  `yadgarhq/task` (or `task-db`). Keep `PROTO_VERSION`: the shared CI installs
+  `protoc` only when it exists, and `yadgar-telemetry` needs `protoc` to build.
 - Add the service. The places are marked `THE MODULE'S SERVICES GO HERE`
   (`src/boot.rs` in a logic module, `src/main.rs` in a `-db`). In a `-db`,
   add the first migration in `src/schema.rs`.
