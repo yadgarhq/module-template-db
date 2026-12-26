@@ -35,8 +35,8 @@ database:
   host: skeleton-db-mariadb
   # Azure MySQL flexible-server and proxied setups do not all speak 3306.
   port: 3306
-  name: skeleton
-  user: skeleton
+  name: skeleton_db
+  user: skeleton_db
   passwordSecret: skeleton-db-password
 
   # HOW TLS IS NEGOTIATED to the engine, and how far the engine's identity is
@@ -256,7 +256,7 @@ database:
   #
   # MUST DIFFER FROM `user`, `passwordSecret` and `instance.rootPasswordSecret`;
   # a render check refuses each equality, and an empty value.
-  appUser: task_app
+  appUser: skeleton_app
   appPasswordSecret: skeleton-db-app-password
   appPasswordJob:
     # curl and a shell, not kubectl: a `kubectl` image is distroless and
