@@ -204,9 +204,11 @@ database:
   # runs the operator sets this true; one who brings their own engine — RDS, Aurora,
   # Cloud SQL, Azure MySQL — leaves it false and points `host` above at it.
   #
-  # TURNING IT ON WHILE `yadgarhq/deploy`'s `infra/databases/skeleton-db.yaml` still
-  # exists puts TWO OWNERS ON ONE OBJECT NAME. Retiring that copy is filed with its
-  # own ordering, and this organisation keeps this toggle false meanwhile.
+  # A REPOSITORY CREATED FROM THIS TEMPLATE OWNS ITS OWN MARIADB OBJECT. No copy of
+  # it lives in `yadgarhq/deploy`, so this chart is the only owner. The parent chart
+  # sets this true for the new repository when mariadb-operator provides the engine.
+  # The `deploy` copy that task-db once had, which this text used to warn about, has
+  # been retired.
   #
   # THE IDENTITY FIELDS ARE THE KEYS ABOVE, not a second set of their own: the
   # instance's name is `host`, the database it bootstraps is `name`, its user is

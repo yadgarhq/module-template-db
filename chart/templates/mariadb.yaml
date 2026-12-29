@@ -8,18 +8,21 @@ here. The three MariaDB CRs belong to `iam-db`, `project-db` and `skeleton-db` b
 beside it — and no invariant spanning its siblings, which is the test that decides
 between the two homes.
 
-IT MOVED FROM `yadgarhq/deploy`'s `infra/databases/skeleton-db.yaml`, and that copy is
-NOT retired by this change: flipping this toggle true while that Argo Application
-still owns the object would put two owners on one name. Retiring the `deploy` copies
-is filed with its own ordering. Under this organisation's values `database.create`
-stays false.
+A REPOSITORY CREATED FROM THIS TEMPLATE OWNS ITS OWN MARIADB OBJECT. No copy of it
+lives in `yadgarhq/deploy`, so this chart is the only owner and there is no second
+owner to wait for. The default is false so that an adopter who brings their own
+engine, or whose cluster lacks mariadb-operator, still installs. The parent chart's
+values for the new repository set `database.create: true` when the operator
+provides the engine. This text was once copied from `yadgarhq/task-db`, where the
+object had a hand-written copy in `yadgarhq/deploy` that has since been retired.
 
 EVERY IDENTITY FIELD BELOW IS READ FROM THE KEYS THE POD ALREADY READS, and that is
 the whole of why this template is short. `database.host`, `database.name`,
 `database.user` and `database.passwordSecret` are what `templates/deployment.yaml`
 hands the container as `DB_HOST`, `DB_NAME`, `DB_USER` and the Secret it mounts at
 `DB_PASSWORD_FILE`. A second set of keys for the engine's side would be two sources
-for one fact and would drift; `deploy/infra/databases/skeleton-db.yaml` records the
+for one fact and would drift; `task-db`'s hand-written MariaDB CR, which lived in
+`yadgarhq/deploy` and is no longer there, recorded the
 failure that drift produces, where a wrong key mounts a Secret whose file the
 service cannot find and the symptom is a connection error rather than a missing
 file. `scripts/tests/test_mariadb.py` asserts the two sides against each other by
