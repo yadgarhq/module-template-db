@@ -84,13 +84,33 @@ pre-commit run --all-files || pre-commit run --all-files   # prettier re-aligns 
   (`src/boot.rs` in a logic module, `src/main.rs` in a `-db`). In a `-db`,
   add the first migration in `src/schema.rs`.
 
-### 4. Commit, then protect the repository
+### 4. Land the rename, then protect the repository
 
-An empty repository has no base for a pull request. So the first commit goes
-straight to `main`, signed and through the hooks (never `--no-verify`), before
-the rulesets exist. Every later change goes through a pull request.
+`gh repo create --template` does not give an empty repository. It gives `main`
+one `Initial commit`, which is the template itself. So the rename lands through
+a pull request on a branch, never as a direct push to `main`. Do these steps in
+order:
 
-After the first push:
+1. **Settings and rulesets first.** Copy them from `yadgarhq/task` (or
+   `task-db`), as the two bullets below say. The `main` ruleset then protects
+   the branch before the first pull request.
+2. **Branch.** Commit the rename from steps 2 and 3 on a branch, for example
+   `chore/rename-skeleton`. Sign the commit and run the hooks (never
+   `--no-verify`).
+3. **Pull request.** Push the branch and open a pull request with the six
+   sections of the repository template. The check `ci / service_immutable`
+   accepts this pull request, because the base `main` holds only the
+   `skeleton` (or `skeleton-db`) Service.
+4. **Merge.** Squash-merge when `ci / passed` is green on the head sha. Pass
+   `--match-head-commit <sha>` so the merge fails if the branch moved.
+5. **Topics.** Set `yadgar-class-service` after the merge. Leave
+   `yadgar-deployable` until the wiring exists (see the bullets below).
+
+For a real case, see pull request 2 in `yadgarhq/agent-prompt-db` and in
+`yadgarhq/block-db` (branch `chore/rename-skeleton`). Every later change goes
+through a pull request in the same way.
+
+After the first merge:
 
 - **Settings.** Squash merge only, title `PR_TITLE`, message `PR_BODY`, and
   delete the branch on merge, as `yadgarhq/task` has them.
